@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193e32">
+  <meta name="description" content="Tus gastos en pesos, claros y en un solo lugar. Guardalos en tu propia planilla de Google Sheets.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Mis gastos · Un poco más en orden</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ir al contenido</a>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Mis gastos, inicio">
+        <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 18V11M12 18V5M19 18V8"/></svg></span>
+        <span>mis gastos<span class="brand-period">.</span></span>
+      </a>
+      <span class="header-caption">UN POCO MÁS EN ORDEN</span>
+      <button id="connection-button" class="button button-outline compact" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8m-6-7H7a5 5 0 0 0 0 10h3m4-6h3a5 5 0 0 1 0 10h-3"/></svg><span id="connection-label">Conectar Google</span></button>
+    </header>
+
+    <main id="main">
+      <div id="demo-banner" class="notice demo-notice" hidden><strong>Modo de prueba</strong><span>Los datos son temporales y no se envían a Google.</span><a href="./">Salir de la demo</a></div>
+      <div id="setup-notice" class="notice" hidden><span><strong>Tu espacio está listo.</strong> Falta completar la conexión con Google en <code>config.js</code>.</span><div><a href="./README.md" target="_blank">Ver la guía</a><a href="?demo=1">Probar la demo</a></div></div>
+      <div class="page-heading"><div><p class="eyebrow">FINANZAS PERSONALES</p><h1>Los números, claros.</h1><p class="subtitle">Registrá lo de hoy. Entendé tu mes.</p></div><span id="today-label" class="today-label"></span></div>
+
+      <nav class="view-switch" aria-label="Vistas"><button type="button" id="tab-entry" class="active" aria-current="page">Cargar gasto</button><button type="button" id="tab-summary">Resumen mensual</button></nav>
+
+      <div id="global-status" role="status" aria-live="polite" class="status" hidden></div>
+      <section id="entry-view" aria-labelledby="entry-title" class="entry-layout">
+        <article class="card form-card">
+          <div class="card-heading"><div><p class="eyebrow">UNO MENOS EN LA CABEZA</p><h2 id="entry-title">Nuevo gasto</h2></div><span class="icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+          <form id="expense-form">
+            <fieldset id="expense-fields">
+              <legend class="visually-hidden">Datos del gasto</legend>
+              <div class="amount-field"><label for="amount">¿Cuánto gastaste?</label><div class="amount-input"><span aria-hidden="true">$</span><input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" required aria-describedby="amount-hint" maxlength="20"><span class="currency-label">ARS</span></div><p id="amount-hint" class="field-hint">Pesos argentinos · Podés usar coma decimal.</p></div>
+              <div class="form-grid"><div class="field"><label for="date">Fecha</label><input type="date" id="date" name="date" required min="1900-01-01" max="9999-12-31"></div><div class="field"><div class="label-row"><label for="category">Categoría</label><button type="button" id="add-category-toggle" class="text-button" aria-expanded="false" aria-controls="category-editor">+ Nueva</button></div><select id="category" name="category" required><option value="">Elegí una categoría</option></select></div></div>
+              <div id="category-editor" class="category-editor" hidden><label for="new-category">Nombre de la nueva categoría</label><div class="inline-form"><input id="new-category" maxlength="80" placeholder="Por ejemplo, Transporte" autocomplete="off"><button id="add-category" type="button" class="button button-secondary">Agregar</button></div><p id="category-status" class="field-hint" role="status"></p></div>
+              <div class="field detail-field"><label for="detail">Detalle <span class="optional">(opcional)</span></label><input type="text" id="detail" name="detail" maxlength="500" placeholder="¿En qué lo gastaste?" autocomplete="off"></div>
+            </fieldset>
+            <p id="form-status" class="form-status" role="status" aria-live="polite" hidden></p>
+            <button id="save-button" class="button button-primary save-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Guardar gasto</span></button>
+            <p id="save-hint" class="save-hint">Conectá tu planilla para guardar. Podés ir completando el gasto.</p>
+          </form>
+        </article>
+
+        <aside class="month-column" aria-label="El mes de un vistazo">
+          <article class="month-card"><div class="month-card-top"><span class="eyebrow">ESTE MES</span><span class="tiny-currency">ARS</span></div><h2 id="current-month-label"></h2><p class="month-total" id="quick-total">—</p><p id="quick-count" class="month-count">Tu mes empieza con un registro.</p><div class="month-card-bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V12M10 18V8M16 18V4M22 18V10"/></svg><button type="button" id="see-summary">Ver resumen mensual</button></div></article>
+          <article class="card recent-card"><div class="section-heading"><h2>Últimos gastos</h2><span id="recent-count" class="count-badge">0</span></div><ul id="recent-list" class="recent-list"></ul><div id="recent-empty" class="empty-state"><span class="empty-symbol" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 6h22v36l-5-3-6 3-6-3-5 3zM19 16h10M19 23h10M19 30h5"/></svg></span><h3>Un gasto a la vez.</h3><p>Lo que registres va a aparecer acá,<br>y en tu planilla de siempre.</p></div></article>
+        </aside>
+      </section>
+
+      <section id="summary-view" aria-labelledby="summary-title" hidden>
+        <div class="summary-heading"><div><p class="eyebrow">CADA PESO CUENTA</p><h2 id="summary-title">Tu mes, de un vistazo.</h2></div><div class="month-controls"><label for="summary-month">Mes</label><input id="summary-month" type="month" required><button id="refresh-button" class="button button-outline" type="button">Actualizar</button></div></div>
+        <div class="summary-layout"><article class="month-card summary-total-card"><span class="eyebrow">TOTAL DEL MES</span><h3 id="selected-month-label"></h3><p class="month-total" id="summary-total">—</p><p id="summary-count" class="month-count">Conectá tu planilla para ver el resumen.</p><p class="summary-note">Un pequeño registro.<br>Una mirada más clara.</p></article><article class="card breakdown-card"><div class="section-heading"><h3>Gastos por categoría</h3><span class="table-unit">EN PESOS</span></div><p id="summary-empty" class="empty-message">Todavía no hay gastos para este mes.</p><ul id="category-breakdown" class="breakdown-list"></ul><div class="breakdown-total"><strong>Total</strong><strong id="table-total">—</strong></div></article></div>
+        <p class="summary-footnote">Si corregiste un gasto en Google Sheets, tocá Actualizar para verlo acá. El Resumen de la planilla se recalcula por su cuenta.</p>
+      </section>
+
+      <section class="connection-strip" aria-labelledby="sheet-heading"><div class="sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8M12 12v8"/></svg></div><div class="connection-copy"><h2 id="sheet-heading">Tus datos, en tu Drive.</h2><p id="sheet-description">Elegí una planilla privada de Google Sheets para empezar.</p></div><div class="connection-actions"><a id="sheet-link" class="text-button" target="_blank" rel="noopener noreferrer" hidden>Abrir planilla</a><button id="change-sheet" class="text-button" type="button" hidden>Cambiar</button><button id="disconnect-button" class="text-button" type="button" hidden>Desconectar</button><button id="choose-sheet" class="button button-outline" type="button">Elegir planilla</button></div></section>
+    </main>
+    <footer><span>Hecho para llevar tus cuentas con calma.</span><span>ARS · Español (Argentina)</span></footer>
+  </div>
+  <noscript><p class="notice">Activá JavaScript para registrar tus gastos y conectar Google Sheets.</p></noscript>
+</body>
+</html>
