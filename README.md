@@ -6,7 +6,7 @@ Web personal para registrar gastos en pesos argentinos desde el celular. HTML, C
 - Sitio: [Mis gastos](https://juliancavallo.github.io/expense-tracker/).
 - [Demo](https://juliancavallo.github.io/expense-tracker/?demo=1): prueba temporal en memoria, sin cuenta de Google ni datos reales. Recargar la vacía.
 
-**Configuración inicial pendiente:** `config.js` viene con los identificadores públicos vacíos. El sitio y la demo funcionan así, pero para guardar en Drive primero hay que completar Google Cloud siguiendo esta guía.
+**Configuración cargada:** `config.js` contiene los identificadores públicos de Google Cloud. Para empezar, abrí el sitio, tocá **Conectar Google**, autorizá tu cuenta y elegí una planilla privada. La autorización y el funcionamiento con una planilla real todavía deben verificarse desde el navegador. Para configurar otra copia del proyecto, usá `config.example.js` y seguí esta guía.
 
 ## Probar localmente
 
