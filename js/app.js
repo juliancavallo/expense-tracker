@@ -69,7 +69,8 @@ function renderData() {
   const quick = summarize(movements, categories, thisMonth);
   $('current-month-label').textContent = formatMonth(thisMonth);
   $('quick-total').textContent = loaded ? formatMoney(quick.total) : '—';
-  $('quick-count').textContent = loaded ? `${quick.count} ${quick.count === 1 ? 'gasto registrado' : 'gastos registrados'}` : 'Tu mes empieza con un registro.';
+  $('quick-count').hidden = !loaded;
+  $('quick-count').textContent = loaded ? `${quick.count} ${quick.count === 1 ? 'gasto registrado' : 'gastos registrados'}` : '';
   const month = $('summary-month').value || thisMonth;
   const summary = summarize(movements, categories, month);
   $('selected-month-label').textContent = formatMonth(month);

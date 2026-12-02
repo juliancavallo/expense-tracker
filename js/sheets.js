@@ -12,6 +12,13 @@ const numberCell = value => ({ userEnteredValue: { numberValue: value } });
 const isEmpty = row => !row?.some(value => value !== '' && value != null);
 const quoteSheet = name => `'${name.replaceAll("'", "''")}'`;
 
+// Sheets puede devolver separadores canónicos y quitar comillas innecesarias.
+// No normalizamos el contenido de los literales de texto.
+export function canonicalFormula(formula) {
+  return String(formula).split(/("(?:[^"]|"")*")/g).map((part, index) => index % 2 ? part :
+    part.replace(/;/g, ',').replace(/'Movimientos'!/g, 'Movimientos!').replace(/\s+/g, '')).join('');
+}
+
 export class StructureError extends Error {
   constructor(tab, reason) {
     super(`La pestaña «${tab}» es incompatible: ${reason} No se continuará escribiendo. Corregí la estructura o elegí otra planilla.`);
@@ -79,7 +86,7 @@ function formatting(sheetId, width) {
   ];
 }
 
-export function initializationRequests(snapshot) {
+export function initializationRequests(snapshot, { includeSummary = true } = {}) {
   const requests = [];
   const existingIds = new Set(snapshot.sheets.map(sheet => sheet.sheetId));
   const byTitle = new Map(snapshot.sheets.map(sheet => [sheet.title, sheet]));
@@ -89,16 +96,26 @@ export function initializationRequests(snapshot) {
   const summaryRows = snapshot.rows.Resumen || [];
   const summaryNonempty = summaryRows.some(row => !isEmpty(row));
   const existingSummary = byTitle.get('Resumen');
-  if (summaryNonempty) {
+  if (includeSummary && summaryNonempty) {
     const marker = snapshot.metadata.find(item => item.metadataKey === SCHEMA_KEY && item.metadataValue === '1' && item.location?.sheetId === existingSummary?.sheetId);
-    if (!marker || snapshot.summaryFormula !== summaryFormula(snapshot.locale)) {
+    if (canonicalFormula(snapshot.summaryFormula) !== canonicalFormula(summaryFormula(snapshot.locale))) {
       throw new StructureError('Resumen', 'contiene datos o una fórmula que esta aplicación no reconoce; renombrá esa pestaña para conservarla y crear un Resumen nuevo.');
     }
     if (typeof summaryRows[0]?.[0] === 'string' && /^#/.test(summaryRows[0][0])) {
       throw new StructureError('Resumen', 'su fórmula devuelve un error. Revisá A1 y que no haya celdas ocupando el área del resumen.');
     }
+    // Una copia puede conservar la fórmula pero perder developerMetadata.
+    // Adoptamos únicamente la fórmula conocida, sin reescribir ninguna celda.
+    if (!marker) {
+      const otherVersion = snapshot.metadata.some(item => item.metadataKey === SCHEMA_KEY && item.location?.sheetId === existingSummary?.sheetId);
+      if (otherVersion) throw new StructureError('Resumen', 'tiene una versión de metadata no compatible.');
+      requests.push({ createDeveloperMetadata: { developerMetadata: {
+        metadataKey: SCHEMA_KEY, metadataValue: '1',
+        location: { sheetId: existingSummary.sheetId }, visibility: 'DOCUMENT',
+      } } });
+    }
   }
-  for (const title of TITLES) {
+  for (const title of TITLES.filter(title => includeSummary || title !== 'Resumen')) {
     let sheet = byTitle.get(title);
     if (sheet && sheet.sheetType !== 'GRID') throw new StructureError(title, 'debe ser una pestaña de celdas común.');
     const rows = snapshot.rows[title] || [];
@@ -159,7 +176,9 @@ export function movementRequests(sheetId, pending, oldReceipts = [], now = Date.
 
 export class SheetsStore {
   constructor(connection, spreadsheetId, fetcher = globalThis.fetch) {
-    this.connection = connection; this.id = spreadsheetId; this.fetcher = fetcher;
+    this.connection = connection;
+    this.id = spreadsheetId;
+    this.fetcher = fetcher === globalThis.fetch ? fetcher.bind(globalThis) : fetcher;
   }
   async request(path = '', options = {}) {
     const token = this.connection.getToken();
@@ -169,7 +188,8 @@ export class SheetsStore {
         ...options, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(25000),
       });
-    } catch {
+    } catch (error) {
+      console.error('Error de conexión con Google Sheets:', error);
       throw new SheetsError(0, 'No pudimos confirmar la respuesta de Google. Revisá la conexión y reintentá; se usará el mismo ID.');
     }
     if (response.status === 401) { this.connection.clear(); throw new AuthorizationError(); }
@@ -187,7 +207,7 @@ export class SheetsStore {
   async inspect() {
     const info = await this.request('?fields=properties(title,locale),sheets(properties),developerMetadata');
     const sheets = (info.sheets || []).map(sheet => sheet.properties);
-    const present = TITLES.filter(title => sheets.some(sheet => sheet.title === title));
+    const present = TITLES.filter(title => title !== 'Resumen' && sheets.some(sheet => sheet.title === title));
     const rows = {};
     if (present.length) {
       const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
@@ -205,13 +225,13 @@ export class SheetsStore {
   }
   async connect() {
     const snapshot = await this.inspect();
-    const requests = initializationRequests(snapshot);
+    const requests = initializationRequests(snapshot, { includeSummary: false });
     if (requests.length) await this.batch(requests);
     return this.read();
   }
   async read() {
     const snapshot = await this.inspect();
-    const requests = initializationRequests(snapshot);
+    const requests = initializationRequests(snapshot, { includeSummary: false });
     if (requests.length) throw new StructureError('Planilla', 'faltan pestañas o encabezados; volvé a conectar para prepararlos.');
     return { title: snapshot.title, categories: parseCategoryRows(snapshot.rows.Categorías), movements: parseMovementRows(snapshot.rows.Movimientos), snapshot };
   }

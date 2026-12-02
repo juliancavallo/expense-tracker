@@ -124,7 +124,9 @@ La celda A1 dice `Categoría`; los nombres van desde A2. Una pestaña nueva se p
 
 Podés agregar una desde **+ Nueva** sin perder el formulario. Se ignoran espacios, mayúsculas y tildes al comprobar duplicados. También podés editar la lista directamente en Sheets. Cambiar un nombre en esta lista no modifica los gastos anteriores: para renombrar una categoría histórica, corregí también su columna en Movimientos. Usá el mismo nombre en ambas pestañas para mantener consistente el resumen. Los nombres históricos siguen apareciendo si tienen gastos.
 
-### Resumen
+### Resumen (opcional en Drive)
+
+**La web ahora solo requiere Movimientos y Categorías.** Calcula el mes actual o el mes elegido directamente desde Movimientos. No crea, valida ni modifica Resumen al conectar. Si ya existe una pestaña con la fórmula anterior, se conserva y puede seguir consultándose en Drive. La descripción siguiente corresponde a esa pestaña opcional existente.
 
 Una fórmula dinámica en A1 usa las categorías y los movimientos completos, con categorías en filas, meses en columnas y una fila **Total**. Los meses se ordenan por fechas reales, no alfabéticamente, y muestran `dic 2026`, `ene 2027`, etc. Incluye meses con movimientos; una planilla sin movimientos todavía no tiene columnas de meses. No hay un rango fijo de años ni una lista de meses generada por JavaScript.
 

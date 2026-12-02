@@ -6,6 +6,40 @@ import { MOVEMENT_HEADERS, DEFAULT_CATEGORIES, dateToSerial } from '../js/domain
 import { storageAdapter } from '../js/storage.js';
 
 const info = () => ({ locale:'es_AR', title:'Mis gastos', metadata:[], sheets:[], rows:{} });
+test('la aplicación conecta y lee sin depender de Resumen ni de su metadata', async () => {
+  for (const hasSummary of [true, false]) {
+    const snapshot = compatible(); snapshot.metadata = [];
+    snapshot.summaryFormula = '=FORMULA_AJENA()';
+    if (!hasSummary) { snapshot.sheets = snapshot.sheets.filter(sheet => sheet.title !== 'Resumen'); delete snapshot.rows.Resumen; }
+    const store = new SheetsStore({}, 'test');
+    store.inspect = async () => snapshot;
+    store.batch = async () => { assert.fail('No debe escribir en una planilla con Movimientos y Categorías preparados'); };
+    assert.equal((await store.connect()).movements.length, 0);
+    assert.equal((await store.read()).categories.length, 10);
+  }
+});
+test('preparar una planilla para la web solo crea Movimientos y Categorías', () => {
+  const requests = initializationRequests(info(), { includeSummary:false });
+  assert.deepEqual(requests.filter(item => item.addSheet).map(item => item.addSheet.properties.title), ['Movimientos', 'Categorías']);
+});
+test('reconoce la fórmula real devuelta por Sheets con comas y referencias sin comillas', () => {
+  const snapshot = compatible();
+  snapshot.summaryFormula = `=IF(COUNT(Movimientos!B2:B)=0,VSTACK("Categoría",IFERROR(SORT(UNIQUE(TOCOL(VSTACK('Categorías'!A2:A,Movimientos!C2:C),1))),""),"Total"),LET(categorias,SORT(UNIQUE(TOCOL(VSTACK('Categorías'!A2:A,Movimientos!C2:C),1))),meses,SORT(UNIQUE(FILTER(ARRAYFORMULA(IF(ISNUMBER(Movimientos!B2:B),DATE(YEAR(Movimientos!B2:B),MONTH(Movimientos!B2:B),1),"")),ISNUMBER(Movimientos!B2:B))),1,TRUE),valores,MAKEARRAY(ROWS(categorias),ROWS(meses),LAMBDA(fila,columna,SUMPRODUCT(N(Movimientos!C2:C=INDEX(categorias,fila)),N(Movimientos!B2:B>=INDEX(meses,columna)),N(Movimientos!B2:B<EDATE(INDEX(meses,columna),1)),N(Movimientos!D2:D)))),VSTACK(HSTACK("Categoría",TRANSPOSE(MAP(meses,LAMBDA(mes,CHOOSE(MONTH(mes),"ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic")&" "&YEAR(mes))))),HSTACK(categorias,valores),HSTACK("Total",BYCOL(valores,LAMBDA(columna,SUM(columna)))))))`;
+  assert.deepEqual(initializationRequests(snapshot), []);
+  snapshot.summaryFormula = snapshot.summaryFormula.replace('"Total"', '"Otro total"');
+  assert.throws(() => initializationRequests(snapshot), StructureError);
+});
+
+test('fetch nativo recibe globalThis y los fetchers inyectados se preservan', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = function () { assert.equal(this, globalThis); return Promise.resolve(Response.json({ok:true})); };
+    const store = new SheetsStore({getToken:()=> 'test'}, 'test');
+    assert.deepEqual(await store.request(), {ok:true});
+    const fake = () => Promise.resolve(Response.json({}));
+    assert.equal(new SheetsStore({}, 'test', fake).fetcher, fake);
+  } finally { globalThis.fetch = original; }
+});
 function compatible() {
   return { ...info(), sheets:['Movimientos','Categorías','Resumen'].map((title,i) => ({ title,sheetId:i+1,sheetType:'GRID',gridProperties:{rowCount:1000,columnCount:240} })),
     rows:{ Movimientos:[MOVEMENT_HEADERS], Categorías:[['Categoría'],...DEFAULT_CATEGORIES.map(x => [x])], Resumen:[['Categoría'],['Total']] },
@@ -71,9 +105,30 @@ test('no hay escrituras si alguna pestaña tiene una estructura incompatible', (
 });
 test('Resumen ajeno y categorías duplicadas se rechazan antes de escribir', () => {
   const snapshot = compatible(); snapshot.metadata = [];
+  snapshot.summaryFormula = '=SUM(A2:A10)';
   assert.throws(() => initializationRequests(snapshot),/Resumen.*incompatible/);
   const other = compatible(); other.rows.Categorías.push([' CARNICERIA ']);
   assert.throws(() => initializationRequests(other),/repetida/);
+});
+test('recupera metadata faltante con fórmula conocida es_MX sin cambiar celdas', () => {
+  const snapshot = compatible();
+  snapshot.locale = 'es_MX'; snapshot.metadata = [];
+  snapshot.summaryFormula = summaryFormula('es_MX').replaceAll("'Movimientos'!", 'Movimientos!');
+  const before = structuredClone(snapshot.rows);
+  const requests = initializationRequests(snapshot);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[0], { createDeveloperMetadata: { developerMetadata: {
+    metadataKey:'gastos.schema', metadataValue:'1', location:{sheetId:3}, visibility:'DOCUMENT',
+  } } });
+  assert.deepEqual(snapshot.rows, before);
+  snapshot.metadata.push(requests[0].createDeveloperMetadata.developerMetadata);
+  assert.deepEqual(initializationRequests(snapshot), []);
+});
+test('no adopta una versión desconocida ni una fórmula con error', () => {
+  const snapshot = compatible(); snapshot.metadata[0].metadataValue = '2';
+  assert.throws(() => initializationRequests(snapshot), /versión/);
+  snapshot.metadata = []; snapshot.rows.Resumen = [['#REF!']];
+  assert.throws(() => initializationRequests(snapshot), /fórmula devuelve un error/);
 });
 test('se detectan importes texto, fechas texto, IDs repetidos y columnas extra', () => {
   for (const row of [['a','2026-12-01','Otros',1,''],['a',46357,'Otros','100',''],['a',46357,'Otros',1,'','extra']]) {
