@@ -4,7 +4,7 @@ Interfaz en HTML, CSS y JavaScript con módulos ES, sin frameworks ni compilaci�
 
 - Frontend: [expense-tracker](https://github.com/juliancavallo/expense-tracker).
 - API: [expense-tracker-api](https://github.com/juliancavallo/expense-tracker-api), checkout separado en `C:\Repos\expense-tracker-api`.
-- La dirección de Cloudflare se obtiene al desplegar. GitHub Pages es la publicación anterior; la nueva API necesita Cloudflare.
+- Sitio: [Finanzas personales](https://expense-tracker.juliancavallo.workers.dev/). GitHub Pages es la publicación anterior.
 
 ## Arquitectura y sesión
 
@@ -58,12 +58,12 @@ npm run prepare:deploy
 npx wrangler dev -c wrangler.jsonc -c ..\expense-tracker-api\wrangler.jsonc
 ```
 
-La API debe tener su `.dev.vars` local, ignorado por Git. Para probar cookies seguras usá un entorno HTTPS apropiado; la demo estática no las necesita. Autorizá en el cliente OAuth el origen local que uses, por ejemplo `http://localhost:8787`, y para producción el origen exacto `https://expense-tracker.TU-SUBDOMINIO.workers.dev`, sin ruta ni barra final. El login usa Google Identity Services con callback JavaScript; no necesita un secreto OAuth ni redirect URI.
+La API debe tener su `.dev.vars` local, ignorado por Git. Para probar cookies seguras usá un entorno HTTPS apropiado; la demo estática no las necesita. Autorizá en el cliente OAuth el origen local que uses, por ejemplo `http://localhost:8787`, y para producción el origen exacto `https://expense-tracker.juliancavallo.workers.dev`, sin ruta ni barra final. El login usa Google Identity Services con callback JavaScript; no necesita un secreto OAuth ni redirect URI.
 
 Después de desplegar verificá:
 
 ```sh
-node scripts/verify-site.mjs https://expense-tracker.TU-SUBDOMINIO.workers.dev/
+node scripts/verify-site.mjs https://expense-tracker.juliancavallo.workers.dev/
 ```
 
 Entrá con tu cuenta, guardá un gasto de prueba, cerrá y reabrí la pestaña para comprobar la sesión, y verificá la fila desde Drive. Estas comprobaciones reales requieren la configuración y autorización de tus cuentas.
