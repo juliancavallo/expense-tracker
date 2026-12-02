@@ -1,16 +1,12 @@
-import { googleConfig } from '../config.js';
 import { DEFAULT_CATEGORIES, categoryKey, formatMoney, formatMonth, prepareMovement, singleFlight, summarize, today, uniqueCategories } from './domain.js';
-import { GoogleConnection, configIsReady } from './google.js';
-import { SheetsStore } from './sheets.js';
+import { BackendConnection, BackendStore, signInButton } from './backend.js';
 import { browserStorage } from './storage.js';
 
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).get('demo') === '1';
-const local = browserStorage('localStorage');
 const session = browserStorage('sessionStorage');
 const draft = demo ? {} : session.get('draft', {});
-let selected = local.get('selection');
-if (!selected || typeof selected.id !== 'string' || !/^[\w-]+$/.test(selected.id)) selected = null;
+let selected = null;
 let pending = draft.pending || null;
 let store = null;
 let categories = [...DEFAULT_CATEGORIES];
@@ -18,8 +14,7 @@ let movements = [];
 let loaded = false;
 let busy = false;
 let connecting = false;
-let googleReady = false;
-const connection = new GoogleConnection(googleConfig, () => renderConnection());
+const connection = new BackendConnection();
 
 function message(id, text = '', error = false) {
   const element = $(id);
@@ -37,7 +32,6 @@ function lockForm() {
   $('expense-fields').disabled = Boolean(pending || busy);
   $('save-button').disabled = busy;
   $('save-button').querySelector('span').textContent = busy ? 'Guardando…' : pending ? 'Reintentar y confirmar' : 'Guardar gasto';
-  $('change-sheet').disabled = Boolean(pending || busy || connecting);
 }
 function renderCategories(value = $('category').value) {
   const names = uniqueCategories([...categories, ...movements.map(item => item.category), ...(value ? [value] : [])]);
@@ -46,23 +40,17 @@ function renderCategories(value = $('category').value) {
 }
 function renderConnection() {
   const authorized = demo || connection.authorized;
-  $('connection-label').textContent = demo ? 'Modo de prueba' : connecting ? 'Conectando…' : authorized ? 'Google conectado' : 'Conectar Google';
+  $('connection-label').textContent = demo ? 'Modo de prueba' : connecting ? 'Conectando…' : authorized ? 'Sesión iniciada' : 'Iniciar sesión';
   $('connection-button').disabled = demo || connecting;
-  $('choose-sheet').hidden = Boolean(store) || demo;
+  $('choose-sheet').hidden = authorized || demo;
   $('choose-sheet').disabled = connecting;
-  $('choose-sheet').textContent = selected ? 'Reconectar planilla' : 'Elegir planilla';
-  $('change-sheet').hidden = !selected || demo;
+  $('choose-sheet').textContent = 'Iniciar sesión';
   $('disconnect-button').hidden = !authorized || demo;
   $('sheet-link').hidden = !selected || demo;
-  if (selected && !demo) {
-    $('sheet-link').href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(selected.id)}/edit`;
-    $('sheet-heading').textContent = selected.name || 'Tu planilla de gastos';
-    $('sheet-description').textContent = authorized && store ? 'Conectada a tu Drive. Solo vos decidís con quién compartirla.' : 'Planilla recordada. Conectá Google para volver a usarla.';
-  } else {
-    $('sheet-heading').textContent = demo ? 'Estás probando la interfaz.' : 'Tus datos, en tu Drive.';
-    $('sheet-description').textContent = demo ? 'Estos datos desaparecen al recargar. La demo no accede a tu cuenta.' : 'Elegí una planilla privada de Google Sheets para empezar.';
-  }
-  $('save-hint').textContent = demo ? 'Modo de prueba: se guarda solamente en memoria.' : store && authorized ? 'Se guarda en tu planilla. El acceso a Google dura solo esta sesión.' : 'Conectá tu planilla para guardar. Podés ir completando el gasto.';
+  if (selected && !demo) $('sheet-link').href = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(selected.id) + '/edit';
+  $('sheet-heading').textContent = demo ? 'Estás probando la interfaz.' : selected?.name || 'Tu planilla de gastos';
+  $('sheet-description').textContent = demo ? 'Estos datos desaparecen al recargar.' : authorized ? 'Siempre conectada a tu planilla privada.' : 'Iniciá sesión con tu cuenta para acceder a tus gastos.';
+  $('save-hint').textContent = demo ? 'Modo de prueba: se guarda solamente en memoria.' : store && authorized ? 'Se guarda en tu planilla privada.' : 'Iniciá sesión para guardar. Podés ir completando el gasto.';
   lockForm();
 }
 function renderData() {
@@ -94,20 +82,7 @@ function renderData() {
       track.append(bar); li.append(label, track); $('category-breakdown').append(li);
     }
   }
-  const recent = [...movements].reverse().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
-  $('recent-count').textContent = String(movements.length);
-  $('recent-empty').hidden = recent.length > 0;
-  $('recent-list').replaceChildren();
-  for (const item of recent) {
-    const li = document.createElement('li'); li.className = 'recent-item';
-    const initial = document.createElement('span'); initial.className = 'recent-initial'; initial.textContent = item.category.slice(0, 1).toLocaleUpperCase('es-AR'); initial.setAttribute('aria-hidden', 'true');
-    const info = document.createElement('div'); info.className = 'recent-info';
-    const name = document.createElement('strong'); name.textContent = item.detail || item.category; name.title = name.textContent;
-    const detail = document.createElement('small'); detail.textContent = `${item.date.slice(8, 10)}/${item.date.slice(5, 7)} · ${item.category}`;
-    info.append(name, detail);
-    const amount = document.createElement('span'); amount.className = 'recent-amount'; amount.textContent = formatMoney(item.amount);
-    li.append(initial, info, amount); $('recent-list').append(li);
-  }
+
 }
 function showView(view) {
   const summary = view === 'summary';
@@ -119,39 +94,35 @@ function showView(view) {
   if (summary) renderData();
 }
 async function refresh() {
-  if (!store) throw new Error('Conectá Google y elegí una planilla primero.');
+  if (!store) throw new Error('Iniciá sesión primero.');
   const data = await store.read();
   categories = data.categories; movements = data.movements; loaded = true;
   renderCategories(); renderData();
 }
-async function openSheet(selection) {
-  if (pending && pending.sheetId !== selection.id) throw new Error('Confirmá primero el gasto pendiente en su planilla original. Así no se guarda en otra por accidente.');
-  const candidate = new SheetsStore(connection, selection.id);
+async function openSheet(info) {
+  if (pending && pending.sheetId !== info.sheetId) throw new Error('El gasto pendiente pertenece a otra planilla. Se conservó para evitar guardarlo en otra por accidente.');
+  const candidate = new BackendStore(connection);
   const data = await candidate.connect();
-  store = candidate;
-  selected = { id: selection.id, name: data.title || selection.name };
-  const remembered = local.set('selection', selected);
+  store = candidate; selected = { id: info.sheetId, name: data.title };
   categories = data.categories; movements = data.movements; loaded = true;
+  $('login-panel').hidden = true;
   renderCategories(); renderData(); renderConnection();
-  message('global-status', remembered ? 'Planilla conectada. Ya podés registrar tus gastos.' : 'Planilla conectada. El navegador no permite recordar la selección; tendrás que elegirla al volver.');
+  message('global-status');
 }
-const connect = singleFlight(async (choose = false) => {
+const connect = singleFlight(async () => {
   if (demo) return;
-  if (!configIsReady(googleConfig)) {
-    message('global-status', 'Completá config.js con el clientId, apiKey y appId de Google Cloud. Encontrás los pasos en la guía.', true); return;
-  }
   connecting = true; renderConnection();
   try {
-    if (!googleReady) {
-      await connection.initialize(); googleReady = true;
-      message('global-status', 'Google está listo. Volvé a tocar Conectar Google para autorizar tu cuenta.'); return;
-    }
-    if (!connection.authorized) await connection.authorize();
-    if (!choose && selected) await openSheet(selected);
+    const info = await connection.session();
+    if (info.authorized) await openSheet(info);
     else {
-      if (pending) throw new Error('Hay un gasto pendiente. Reconectá la planilla original y reintentá antes de cambiarla.');
-      const selection = await connection.pickSpreadsheet();
-      if (selection) await openSheet(selection);
+      $('login-panel').hidden = false;
+      await signInButton($('google-signin'), info, async ({ credential }) => {
+        connecting = true; renderConnection();
+        try { await openSheet(await connection.login(credential)); }
+        catch (error) { message('global-status', error.message, true); }
+        finally { connecting = false; renderConnection(); }
+      });
     }
   } catch (error) { message('global-status', error.message, true); }
   finally { connecting = false; renderConnection(); }
@@ -161,7 +132,7 @@ const save = singleFlight(async () => {
   if (!pending && !$('expense-form').reportValidity()) return;
   busy = true; lockForm(); message('form-status');
   try {
-    if (!store) throw new Error('Primero conectá Google y elegí tu planilla. El gasto quedó en el formulario.');
+    if (!store) throw new Error('Primero iniciá sesión. El gasto quedó en el formulario.');
     if (!pending) {
       pending = { sheetId: demo ? 'demo' : selected.id, movement: prepareMovement(formValues()), metadataId: null };
       persistDraft(); lockForm();
@@ -211,12 +182,13 @@ $('add-category-toggle').addEventListener('click', () => {
 $('new-category').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void addCategory(); } });
 $('add-category').addEventListener('click', () => void addCategory());
 $('connection-button').addEventListener('click', () => void connect());
-$('choose-sheet').addEventListener('click', () => void connect(!selected));
-$('change-sheet').addEventListener('click', () => void connect(true));
-$('disconnect-button').addEventListener('click', () => {
-  connection.clear(); store = null; loaded = false; movements = []; categories = [...DEFAULT_CATEGORIES];
-  renderData(); renderCategories(); renderConnection();
-  message('global-status', 'Sesión desconectada. Conservamos la selección y el borrador de esta pestaña.');
+$('choose-sheet').addEventListener('click', () => void connect());
+$('disconnect-button').addEventListener('click', async () => {
+  try {
+    await connection.clear(); store = null; selected = null; loaded = false; movements = []; categories = [...DEFAULT_CATEGORIES];
+    renderData(); renderCategories(); renderConnection();
+    message('global-status', 'Sesión cerrada. Conservamos el borrador de esta pestaña.');
+  } catch (error) { message('global-status', error.message, true); }
 });
 $('tab-entry').addEventListener('click', () => showView('entry'));
 $('tab-summary').addEventListener('click', () => showView('summary'));
@@ -231,13 +203,13 @@ $('refresh-button').addEventListener('click', async () => {
 window.addEventListener('offline', () => message('global-status', 'Estás sin conexión. Conservamos el formulario; podés reintentar cuando vuelva internet.', true));
 window.addEventListener('online', () => message('global-status', 'Volvió la conexión. Si quedó un gasto pendiente, tocá Reintentar y confirmar.'));
 
-if (pending) message('form-status', 'Recuperamos un gasto pendiente de confirmación. Conectá Google y reintentá; se usará el mismo ID.');
+if (pending) message('form-status', 'Recuperamos un gasto pendiente de confirmación. Iniciá sesión y reintentá; se usará el mismo ID.');
 if (demo) {
   const { createDemoStore } = await import('./demo.js');
   store = createDemoStore(); pending = null; selected = null;
   $('demo-banner').hidden = false;
   await refresh();
-} else if (configIsReady(googleConfig)) {
-  connection.initialize().then(() => { googleReady = true; }).catch(error => message('global-status', error.message, true));
-} else $('setup-notice').hidden = false;
+} else {
+  void connect();
+}
 renderConnection(); renderData();

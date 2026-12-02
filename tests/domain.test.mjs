@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseAmount, categoryKey, uniqueCategories, summarize, prepareMovement, dateToSerial, serialToDate, singleFlight, DEFAULT_CATEGORIES, today } from '../js/domain.js';
-import { summaryFormula } from '../js/summary-formula.js';
 
 test('diciembre de 2026 suma 100 + 250 = 350; enero de 2027 conserva sus 80', () => {
   const movements = [['2026-12-01','100'],['2026-12-15','250'],['2027-01-02','80']].map(([date,amount], i) => prepareMovement({ date,amount,category:'Supermercado' }, `id-${i}`));
@@ -42,16 +41,4 @@ test('doble clic comparte la operación pendiente; luego se puede guardar otro g
   release(); await first;
   const third = run(); await Promise.resolve(); release(); await third;
   assert.equal(calls,2);
-});
-test('fórmula dinámica sin años fijos, con columnas ordenadas y fila Total', () => {
-  const formula = summaryFormula('es_AR');
-  assert.match(formula, /SORT\(UNIQUE\(FILTER/);
-  assert.match(formula, /"dic"/);
-  assert.match(formula, /YEAR\(mes\)/);
-  assert.match(formula, /HSTACK\("Total";BYCOL/);
-  assert.match(formula, /'Movimientos'!B2:B/);
-  assert.match(formula, /'Categorías'!A2:A/);
-  assert.ok(!formula.includes('2026'));
-  assert.ok(summaryFormula('en_US').includes('HSTACK("Total",BYCOL'));
-  assert.ok(summaryFormula('es_MX').includes('HSTACK("Total",BYCOL'));
 });

@@ -17,7 +17,8 @@ try {
     await waitFor(()=>$('amount').value==='' && !$('save-button').disabled);
   };
   await save('100','2026-12-01',true);
-  assert($('recent-count').textContent==='1','El doble clic duplicó el movimiento.');pass('Doble clic en Guardar: una sola fila.');
+  change('summary-month','2026-12');
+  assert($('summary-count').textContent==='1 gasto registrado','El doble clic duplicó el movimiento.');pass('Doble clic en Guardar: una sola fila.');
   await save('250','2026-12-15');await save('80','2027-01-02');
   $('tab-summary').click();change('summary-month','2026-12');
   assert($('summary-total').textContent.includes('350,00'),'Diciembre no suma 350.');

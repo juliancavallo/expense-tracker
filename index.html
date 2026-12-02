@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#193e32">
   <meta name="description" content="Tus gastos en pesos, claros y en un solo lugar. Guardalos en tu propia planilla de Google Sheets.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Mis gastos · Un poco más en orden</title>
+  <title>Finanzas personales</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./js/app.js"></script>
@@ -20,12 +20,12 @@
         <span>mis gastos<span class="brand-period">.</span></span>
       </a>
 
-      <button id="connection-button" class="button button-outline compact" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8m-6-7H7a5 5 0 0 0 0 10h3m4-6h3a5 5 0 0 1 0 10h-3"/></svg><span id="connection-label">Conectar Google</span></button>
+      <button id="connection-button" class="button button-outline compact" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8m-6-7H7a5 5 0 0 0 0 10h3m4-6h3a5 5 0 0 1 0 10h-3"/></svg><span id="connection-label">Iniciar sesión</span></button>
     </header>
 
     <main id="main">
       <div id="demo-banner" class="notice demo-notice" hidden><strong>Modo de prueba</strong><span>Los datos son temporales y no se envían a Google.</span><a href="./">Salir de la demo</a></div>
-      <div id="setup-notice" class="notice" hidden><span><strong>Tu espacio está listo.</strong> Falta completar la conexión con Google en <code>config.js</code>.</span><div><a href="./README.md" target="_blank">Ver la guía</a><a href="?demo=1">Probar la demo</a></div></div>
+      <div id="login-panel" class="notice" hidden><span>Ingresá con tu cuenta de Google.</span><div id="google-signin"></div></div>
       <div class="page-heading"><div><h1>Finanzas personales</h1></div><span id="today-label" class="today-label"></span></div>
 
       <nav class="view-switch" aria-label="Vistas"><button type="button" id="tab-entry" class="active" aria-current="page">Cargar gasto</button><button type="button" id="tab-summary">Resumen mensual</button></nav>
@@ -50,7 +50,6 @@
 
         <aside class="month-column" aria-label="El mes de un vistazo">
           <article class="month-card"><div class="month-card-top"><span class="eyebrow">ESTE MES</span><span class="tiny-currency">ARS</span></div><h2 id="current-month-label"></h2><p class="month-total" id="quick-total">—</p><p id="quick-count" class="month-count" hidden></p><div class="month-card-bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V12M10 18V8M16 18V4M22 18V10"/></svg><button type="button" id="see-summary">Ver resumen mensual</button></div></article>
-          <article class="card recent-card"><div class="section-heading"><h2>Últimos gastos</h2><span id="recent-count" class="count-badge">0</span></div><ul id="recent-list" class="recent-list"></ul><div id="recent-empty" class="empty-state"><span class="empty-symbol" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 6h22v36l-5-3-6 3-6-3-5 3zM19 16h10M19 23h10M19 30h5"/></svg></span><h3>Un gasto a la vez.</h3><p>Lo que registres va a aparecer acá,<br>y en tu planilla de siempre.</p></div></article>
         </aside>
       </section>
 
@@ -60,7 +59,7 @@
         <p class="summary-footnote">Si corregiste un gasto en Google Sheets, tocá Actualizar para verlo acá. Este resumen se calcula directamente desde Movimientos.</p>
       </section>
 
-      <section class="connection-strip" aria-labelledby="sheet-heading"><div class="sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8M12 12v8"/></svg></div><div class="connection-copy"><h2 id="sheet-heading">Tus datos, en tu Drive.</h2><p id="sheet-description">Elegí una planilla privada de Google Sheets para empezar.</p></div><div class="connection-actions"><a id="sheet-link" class="text-button" target="_blank" rel="noopener noreferrer" hidden>Abrir planilla</a><button id="change-sheet" class="text-button" type="button" hidden>Cambiar</button><button id="disconnect-button" class="text-button" type="button" hidden>Desconectar</button><button id="choose-sheet" class="button button-outline" type="button">Elegir planilla</button></div></section>
+      <section class="connection-strip" aria-labelledby="sheet-heading"><div class="sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8M12 12v8"/></svg></div><div class="connection-copy"><h2 id="sheet-heading">Tus datos, en tu Drive.</h2><p id="sheet-description">Iniciá sesión con tu cuenta para acceder a tus gastos.</p></div><div class="connection-actions"><a id="sheet-link" class="text-button" target="_blank" rel="noopener noreferrer" hidden>Abrir planilla</a><button id="disconnect-button" class="text-button" type="button" hidden>Cerrar sesión</button><button id="choose-sheet" class="button button-outline" type="button">Iniciar sesión</button></div></section>
     </main>
     <footer><span>Hecho para llevar tus cuentas con calma.</span><span>ARS · Español (Argentina)</span></footer>
   </div>

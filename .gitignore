@@ -11,3 +11,7 @@ node_modules/
 Thumbs.db
 coverage/
 tmp/
+.deploy/
+.wrangler/
+.dev.vars
+.dev.vars.*

@@ -81,7 +81,6 @@ label { font-size:14px; font-weight:600; display:block; margin-bottom:9px; }
 .month-card-bottom { border-top:1px solid #ffffff21; padding-top:15px; display:flex; align-items:center; justify-content:space-between; }
 .month-card-bottom svg { color:var(--lime); width:21px; height:21px; }
 .month-card-bottom button { border:0; color:var(--lime); background:none; font-size:13px; font-weight:500; min-height:30px; padding:0; }
-.recent-card { padding:22px 25px; }
 .section-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .section-heading h2,.section-heading h3 { font-size:15px; margin:0; font-weight:650; }
 .count-badge { background:var(--canvas); color:var(--muted); border-radius:6px; font-size:11px; padding:4px 7px; }
@@ -90,14 +89,7 @@ label { font-size:14px; font-weight:600; display:block; margin-bottom:9px; }
 .empty-symbol svg { width:43px; height:43px; stroke-width:1.1; }
 .empty-state h3 { font-size:14px; font-weight:600; margin-bottom:7px; }
 .empty-state p { font-size:13px; line-height:1.7; color:var(--muted); margin:0; }
-.recent-list,.breakdown-list { list-style:none; padding:0; margin:0; }
-.recent-item { display:flex; gap:11px; align-items:center; padding:16px 0; border-bottom:1px solid var(--line); }
-.recent-item:last-child { border:0; padding-bottom:0; }
-.recent-initial { background:var(--green-light); color:var(--green); width:35px; height:35px; flex-shrink:0; border-radius:10px; display:grid; place-items:center; font-size:13px; font-weight:600; }
-.recent-info { min-width:0; flex:1; }
-.recent-info strong { font-size:13px; font-weight:550; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.recent-info small { font-size:11px; color:var(--muted); display:block; margin-top:4px; }
-.recent-amount { font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:600; }
+.breakdown-list { list-style:none; padding:0; margin:0; }
 .connection-strip { display:flex; align-items:center; gap:15px; padding:22px 0; margin-top:27px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .sheet-icon { width:43px; height:43px; background:#e7eee2; border:1px solid #dce6d6; border-radius:11px; display:grid; place-items:center; color:#5f7e53; flex-shrink:0; }
 .sheet-icon svg { width:21px; height:21px; }
@@ -144,4 +136,4 @@ footer { display:flex; justify-content:space-between; gap:10px; color:#7c887b; f
 @media(max-width:620px) { .app-shell { padding:0 20px; } .site-header { min-height:83px; gap:10px; } .brand { font-size:22px; gap:9px; } .brand-symbol { width:35px; height:35px; border-radius:10px; } .site-header .button { font-size:12px; padding:10px 12px; min-height:40px; gap:6px; } .site-header .button svg { display:none; } .page-heading { padding:30px 0 23px; } h1 { font-size:31px; letter-spacing:-1px; } .subtitle { font-size:14px; } .eyebrow { font-size:10px; } .today-label { display:none; } .view-switch { display:flex; width:100%; margin-bottom:22px; } .view-switch button { flex:1; font-size:13px; padding:10px; } .entry-layout,.summary-layout { grid-template-columns:1fr; gap:21px; } .form-card { padding:24px 22px 20px; } .card-heading { margin-bottom:25px; } .amount-input input { font-size:44px; } .form-grid { grid-template-columns:1fr 1.1fr; gap:12px; } .field input,.field select { font-size:16px; padding:11px 10px; } .field select { padding-right:27px; } label { font-size:13px; } .label-row .text-button { font-size:11px; } .save-button { margin-top:24px; } .month-card { padding:24px; } .month-card h2 { margin-bottom:19px; } .month-total { font-size:38px; } .connection-strip { flex-wrap:wrap; gap:12px; margin-top:24px; } .connection-copy { flex-basis:calc(100% - 60px); } .connection-actions { max-width:none; padding-left:55px; justify-content:flex-start; } .connection-actions button,.connection-actions a { min-height:42px; display:inline-flex; align-items:center; } footer { flex-direction:column; font-size:11px; gap:8px; } .notice { align-items:start; flex-direction:column; gap:8px; font-size:12px; padding:14px; } .summary-heading h2 { font-size:23px; } .summary-heading { gap:20px; } .month-controls { width:100%; } .month-controls input { flex:1; width:auto; } .month-controls .button { padding:11px 13px; } .summary-total-card { min-height:0; } .summary-note { display:none; } .summary-total-card .month-count { margin-bottom:4px; } .breakdown-card { padding:24px; } .status { font-size:13px; } }
 @media(max-width:370px) { .app-shell { padding:0 13px; } .form-card { padding:23px 17px; } .form-grid { grid-template-columns:1fr; } .brand { font-size:20px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; scroll-behavior:auto !important; } }
-label,.label-row .text-button,.status,.form-status,.recent-amount,.recent-info strong { font-size:14px; }
+label,.label-row .text-button,.status,.form-status { font-size:14px; }
