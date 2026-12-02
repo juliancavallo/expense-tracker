@@ -50,6 +50,7 @@ function renderConnection() {
   $('connection-button').disabled = demo || connecting;
   $('choose-sheet').hidden = Boolean(store) || demo;
   $('choose-sheet').disabled = connecting;
+  $('choose-sheet').textContent = selected ? 'Reconectar planilla' : 'Elegir planilla';
   $('change-sheet').hidden = !selected || demo;
   $('disconnect-button').hidden = !authorized || demo;
   $('sheet-link').hidden = !selected || demo;
@@ -210,7 +211,7 @@ $('add-category-toggle').addEventListener('click', () => {
 $('new-category').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void addCategory(); } });
 $('add-category').addEventListener('click', () => void addCategory());
 $('connection-button').addEventListener('click', () => void connect());
-$('choose-sheet').addEventListener('click', () => void connect(true));
+$('choose-sheet').addEventListener('click', () => void connect(!selected));
 $('change-sheet').addEventListener('click', () => void connect(true));
 $('disconnect-button').addEventListener('click', () => {
   connection.clear(); store = null; loaded = false; movements = []; categories = [...DEFAULT_CATEGORIES];
